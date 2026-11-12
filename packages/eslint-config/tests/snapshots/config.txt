@@ -2589,6 +2589,7 @@
     "settings": {
       "import-x/resolver": {
         "typescript": {
+          "bun": true,
           "conditionNames": [
             "types@>=5.5",
             "types",
@@ -2606,6 +2607,7 @@
       },
       "import/resolver": {
         "typescript": {
+          "bun": true,
           "conditionNames": [
             "types@>=5.5",
             "types",

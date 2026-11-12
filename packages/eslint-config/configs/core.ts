@@ -14,8 +14,10 @@ import globals from 'globals'
 import { plugin as lzearPlugin } from '../plugin'
 import * as FILES from './files'
 
-// TS's versioned `types@>=5.5` condition (jotai 3 hides its types behind it): without it, `import-x/no-duplicates --fix` merges `jotai/utils` into `jotai`
+// TS's versioned `types@>=5.5` condition (jotai 3 hides its types behind it): without it, `import-x/no-duplicates --fix` merges `jotai/utils` into `jotai`.
+// `bun`: Bun's built-ins (`bun`, `bun:test`) resolve as core modules even when ESLint runs on Node, else `import-x/no-extraneous-dependencies` asks to install `bun`.
 const typescriptResolver = {
+  bun: true,
   conditionNames: ['types@>=5.5', ...defaultConditionNames],
 }
 
