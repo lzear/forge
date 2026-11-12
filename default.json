@@ -16,7 +16,7 @@
     },
     {
       "description": "an agent does major updates of package.json ranges with `forge update`, because Renovate writes ^6.0.0 where lint asks for ^6",
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchDepTypes": [
         "dependencies",
         "devDependencies",
@@ -28,7 +28,7 @@
     },
     {
       "description": "an agent does minor updates of ^0.x ranges with `forge update`, because Renovate writes ^0.156.0 where lint asks for ^0.156",
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchDepTypes": [
         "dependencies",
         "devDependencies",
