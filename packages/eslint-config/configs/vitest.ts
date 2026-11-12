@@ -41,6 +41,8 @@ export const vitest = async (config: ConfigOptions): Promise<Linter.Config> => {
       '@typescript-eslint/no-unsafe-member-access': 0,
       '@typescript-eslint/no-unsafe-return': 0,
       'sonarjs/no-duplicate-string': 0,
+      // sonarjs's recommended preset turns it off everywhere, since it would flag every production file
+      'sonarjs/no-empty-test-file': 2,
     },
 
     settings: {

@@ -47,7 +47,7 @@ Each is exported too, for replacing one wholesale. `prettier` comes last so it o
 | `react`       | JSX, TSX           | react-x, react-dom, react-web-api, react-hooks                                                                                                     |
 | `a11y`        | JSX, TSX           | jsx-a11y-x, as `jsx-a11y`                                                                                                                          |
 | `node`        | JS, TS, JSX, TSX   | n                                                                                                                                                  |
-| `vitest`      | tests              | `@vitest/eslint-plugin`; relaxes `no-non-null-assertion`, `no-unsafe-*` and `sonarjs/no-duplicate-string`                                          |
+| `vitest`      | tests              | `@vitest/eslint-plugin`; relaxes `no-non-null-assertion`, `no-unsafe-*` and `sonarjs/no-duplicate-string`; enables `sonarjs/no-empty-test-file`    |
 | `json`        | JSON, JSONC, JSON5 | `@eslint/json`; JSONC: `*.jsonc`, tsconfigs, `.vscode`, `.devcontainer`, `.fallowrc.json`                                                          |
 | `markdown`    | `*.md`             | `@eslint/markdown` (GFM, YAML front matter); JS/TS code blocks get the layers above, without type-aware rules                                      |
 | `yaml`        | `*.yml`, `*.yaml`  | eslint-plugin-yml `recommended`, minus `no-empty-mapping-value`                                                                                    |

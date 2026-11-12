@@ -84,13 +84,13 @@
     "@commitlint/lint": "^21",
     "@commitlint/load": "^21",
     "@vitest/coverage-v8": "^5",
-    "jsdom": "~30",
+    "jsdom": "~31",
     "tsdown": "^0.23",
     "vite": "^8",
     "vitest": "^5"
   },
   "peerDependencies": {
-    "jsdom": "~30",
+    "jsdom": "~31",
     "tsdown": "^0.23",
     "vite": "^8",
     "vitest": "^5"

@@ -1283,6 +1283,7 @@
         "print": false,
         "process": false,
         "prompt": false,
+        "pushManager": false,
         "queryLocalFonts": false,
         "queueMicrotask": false,
         "removeEventListener": false,
@@ -1354,10 +1355,6 @@
       "@eslint-community/eslint-comments/no-duplicate-disable": "error",
       "@eslint-community/eslint-comments/no-unlimited-disable": 0,
       "@eslint-community/eslint-comments/no-unused-enable": "error",
-      "@stylistic/array-bracket-spacing": [
-        "error",
-        "never",
-      ],
       "@stylistic/arrow-parens": 0,
       "@stylistic/arrow-spacing": [
         "error",
@@ -1393,10 +1390,7 @@
           "enforceForClassMembers": true,
         },
       ],
-      "@stylistic/dot-location": [
-        "error",
-        "property",
-      ],
+      "@stylistic/dot-location": "error",
       "@stylistic/eol-last": "error",
       "@stylistic/generator-star-spacing": [
         "error",
@@ -1530,6 +1524,7 @@
           "exceptAfterSingleLine": true,
         },
       ],
+      "@stylistic/list-style": "error",
       "@stylistic/max-statements-per-line": [
         "error",
         {
@@ -1606,10 +1601,6 @@
       "@stylistic/no-tabs": "error",
       "@stylistic/no-trailing-spaces": "error",
       "@stylistic/no-whitespace-before-property": "error",
-      "@stylistic/object-curly-spacing": [
-        "error",
-        "always",
-      ],
       "@stylistic/operator-linebreak": [
         "error",
         "before",
@@ -1750,6 +1741,7 @@
       "import-x/no-named-as-default": "warn",
       "import-x/no-named-as-default-member": 0,
       "import-x/no-relative-packages": 2,
+      "import-x/no-self-import": "warn",
       "import-x/no-unresolved": 0,
       "import-x/order": 0,
       "logical-assignment-operators": "off",
@@ -1996,6 +1988,7 @@
       "sonarjs/jsx-no-leaked-render": 0,
       "sonarjs/label-position": "error",
       "sonarjs/link-with-target-blank": "error",
+      "sonarjs/links-identical-texts-different-targets": "error",
       "sonarjs/max-lines": "off",
       "sonarjs/max-lines-per-function": "off",
       "sonarjs/max-switch-cases": "error",
@@ -2035,7 +2028,7 @@
       "sonarjs/no-empty-collection": "error",
       "sonarjs/no-empty-group": "error",
       "sonarjs/no-empty-parameterized-test-dataset": "error",
-      "sonarjs/no-empty-test-file": "error",
+      "sonarjs/no-empty-test-file": "off",
       "sonarjs/no-empty-test-title": "error",
       "sonarjs/no-equals-in-for-termination": "error",
       "sonarjs/no-exclusive-tests": "error",
@@ -2262,7 +2255,7 @@
       "unicorn/no-array-splice": "error",
       "unicorn/no-asterisk-prefix-in-documentation-comments": "error",
       "unicorn/no-async-iterator-callback": "error",
-      "unicorn/no-async-promise-finally": "error",
+      "unicorn/no-async-promise-finally": "off",
       "unicorn/no-await-expression-member": "error",
       "unicorn/no-await-in-promise-methods": "error",
       "unicorn/no-barrel-files": "off",
@@ -2505,6 +2498,7 @@
       "unicorn/prefer-object-iterable-methods": "error",
       "unicorn/prefer-observer-apis": "error",
       "unicorn/prefer-optional-catch-binding": "error",
+      "unicorn/prefer-options-parameter": "error",
       "unicorn/prefer-path2d": "error",
       "unicorn/prefer-private-class-fields": "error",
       "unicorn/prefer-promise-static-methods": "error",
@@ -2515,6 +2509,7 @@
       "unicorn/prefer-queue-microtask": "error",
       "unicorn/prefer-reflect-apply": "error",
       "unicorn/prefer-regexp-escape": 2,
+      "unicorn/prefer-regexp-exec": "error",
       "unicorn/prefer-regexp-test": "error",
       "unicorn/prefer-response-static-json": "error",
       "unicorn/prefer-scoped-selector": "error",
@@ -2571,6 +2566,7 @@
       "unicorn/require-passive-events": "error",
       "unicorn/require-post-message-target-origin": 2,
       "unicorn/require-proxy-trap-boolean-return": "error",
+      "unicorn/require-spread-parentheses": "error",
       "unicorn/require-text-decoder-streaming": "error",
       "unicorn/single-line-block-comment-style": "error",
       "unicorn/string-content": "off",
@@ -2679,10 +2675,6 @@
             "tree",
             "treegrid",
           ],
-          "includeRoles": [
-            "alert",
-            "dialog",
-          ],
         },
       ],
       "jsx-a11y/heading-has-content": "error",
@@ -2704,7 +2696,6 @@
         },
       ],
       "jsx-a11y/label-has-associated-control": "error",
-      "jsx-a11y/label-has-for": "off",
       "jsx-a11y/media-has-caption": "error",
       "jsx-a11y/mouse-events-have-key-events": "error",
       "jsx-a11y/no-access-key": "error",
@@ -3021,7 +3012,7 @@
       "parser": {
         "meta": {
           "name": "typescript-eslint/parser",
-          "version": "8.72.1",
+          "version": "8.74.0",
         },
         "parseForESLint": [Function],
       },
@@ -3182,6 +3173,7 @@
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
       "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "error",
       "@typescript-eslint/no-unsafe-declaration-merging": "error",
       "@typescript-eslint/no-unsafe-enum-assignment": "error",
       "@typescript-eslint/no-unsafe-enum-comparison": "error",
@@ -3254,7 +3246,7 @@
       "parser": {
         "meta": {
           "name": "typescript-eslint/parser",
-          "version": "8.72.1",
+          "version": "8.74.0",
         },
         "parseForESLint": [Function],
       },
@@ -3404,7 +3396,7 @@
       "parser": {
         "meta": {
           "name": "typescript-eslint/parser",
-          "version": "8.72.1",
+          "version": "8.74.0",
         },
         "parseForESLint": [Function],
       },
@@ -3520,6 +3512,7 @@
       "@typescript-eslint/no-unsafe-member-access": 0,
       "@typescript-eslint/no-unsafe-return": 0,
       "sonarjs/no-duplicate-string": 0,
+      "sonarjs/no-empty-test-file": 2,
       "vitest/consistent-test-it": [
         2,
         {
@@ -3662,7 +3655,6 @@
       "markdown/no-space-in-emphasis": "error",
       "markdown/no-unused-definitions": "error",
       "markdown/require-alt-text": "error",
-      "markdown/table-column-count": "error",
     },
   },
   {
@@ -3717,6 +3709,7 @@
       "@typescript-eslint/no-unsafe-argument": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
       "@typescript-eslint/no-unsafe-enum-assignment": "off",
       "@typescript-eslint/no-unsafe-enum-comparison": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
@@ -3786,6 +3779,7 @@
       "yml/flow-sequence-bracket-spacing": "off",
       "yml/indent": "off",
       "yml/key-spacing": "off",
+      "yml/max-len": "off",
       "yml/no-empty-document": "error",
       "yml/no-empty-key": "error",
       "yml/no-empty-mapping-value": 0,
@@ -4007,6 +4001,7 @@
       "@stylistic/keyword-spacing": "off",
       "@stylistic/linebreak-style": "off",
       "@stylistic/lines-around-comment": 0,
+      "@stylistic/list-style": "off",
       "@stylistic/max-len": 0,
       "@stylistic/max-statements-per-line": "off",
       "@stylistic/member-delimiter-style": "off",

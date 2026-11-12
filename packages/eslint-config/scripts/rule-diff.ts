@@ -100,7 +100,7 @@ const describeChange = (before: RuleValue, after: RuleValue) => {
   return changes.join(', ')
 }
 
-const changeOf = (old?: RuleValue, next?: RuleValue) => {
+const changeOf = (old: RuleValue | undefined, next: RuleValue | undefined) => {
   if (!old) return next && `added, ${show(next)}`
   return next ? describeChange(old, next) || undefined : 'removed'
 }

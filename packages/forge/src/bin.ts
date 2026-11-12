@@ -10,7 +10,6 @@ npx @lzear/forge check
 @module
 */
 
-import { createRequire } from 'node:module'
 import { parseArgs, type ParseArgsOptionDescriptor, styleText } from 'node:util'
 import { isAgent } from 'std-env'
 import {
@@ -28,9 +27,9 @@ import {
   type UpdateReport,
   type UpdateResult,
 } from '@lzear/repo-lint'
+import packageJson from '../package.json' with { type: 'json' }
 
-const require = createRequire(import.meta.url)
-const { version } = require('../package.json') as { version: string }
+const { version } = packageJson
 
 const isTTY = process.stdout.isTTY
 const isDebug = process.env.DEBUG?.includes('forge') ?? false
