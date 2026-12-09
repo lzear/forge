@@ -45,6 +45,15 @@ export const react = async (config: ConfigOptions): Promise<Linter.Config> => {
         config.typescript ? 'recommended-typescript' : 'recommended'
       ].rules,
 
+      // react-x ports react-hooks' rules; keep react-hooks', which run the
+      // React Compiler's own checks, and turn off react-x's copies
+      ...Object.fromEntries(
+        Object.keys(
+          reactXPlugin.configs['disable-conflict-eslint-plugin-react-hooks']
+            .rules ?? {},
+        ).map((rule) => [rule.replace('react-hooks/', 'react-x/'), 0]),
+      ),
+
       ...reactDomPlugin.configs.recommended.rules,
       // eslint-plugin-react recommended rules that tsc and the presets miss
       'react-x/no-missing-component-display-name': 2,
