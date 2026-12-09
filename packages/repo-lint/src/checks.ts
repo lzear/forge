@@ -329,6 +329,12 @@ const collectDependencies = (dir: string): Map<string, Set<string>> => {
   return dependencies
 }
 
+// Abbreviated documents run over 2 MB (`@types/node`, `vite`): a few at a time
+// and 45 s each keep a slow link from timing out, while an unreachable
+// registry still fails at once on the connection error.
+const DEPRECATED_CONCURRENCY = 4
+const DEPRECATED_TIMEOUT_MS = 45_000
+
 // each deprecated version `ranges` resolve to
 const findDeprecated = async (
   name: string,
@@ -338,7 +344,7 @@ const findDeprecated = async (
     `https://registry.npmjs.org/${name.replaceAll('/', '%2F')}`,
     {
       headers: { accept: 'application/vnd.npm.install-v1+json' },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(DEPRECATED_TIMEOUT_MS),
     },
   )
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -817,14 +823,19 @@ export const LOCAL_CHECKS: LocalCheck[] = [
     check: async (dir) => {
       const dependencies = collectDependencies(dir)
       const failures: string[] = []
-      await Promise.all(
-        [...dependencies].map(async ([name, ranges]) => {
+      const queue = [...dependencies]
+      const worker = async (): Promise<void> => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+          const [name, ranges] = next
           try {
             failures.push(...(await findDeprecated(name, ranges)))
           } catch (error) {
             failures.push(`${name} — check failed: ${String(error)}`)
           }
-        }),
+        }
+      }
+      await Promise.all(
+        Array.from({ length: DEPRECATED_CONCURRENCY }, () => worker()),
       )
       if (failures.length === 0) return true
       return {

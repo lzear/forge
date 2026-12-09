@@ -55,7 +55,7 @@ const init = await initRepo({
 | `pkg-fallow`       |       | no unused files, exports or dependencies (`fallow`)                                                                                |
 | `monorepo-lint`    |       | `sherif` passes (monorepos only)                                                                                                   |
 | `deps-audit`       | ✓     | no high+ prod vulnerabilities (package manager `audit`; Bun's counts dev deps too)                                                 |
-| `deps-deprecated`  | ✓     | no direct dependency range (each distinct one, dist-tags too) resolves to a deprecated version                                     |
+| `deps-deprecated`  | ✓     | no direct dependency range (each distinct one, dist-tags too) resolves to a deprecated version (fetched four at a time, 45 s each) |
 | `deps-fresh`       | ✓     | dependencies up to date (`ncu`, honors `.ncurc`)                                                                                   |
 | `deps-release-age` |       | package manager installs only versions ≥ 3 days old                                                                                |
 | `renovate-active`  | ✓     | with a Renovate config: open Dependency Dashboard, or a `renovate[bot]` PR in 60 days                                              |
