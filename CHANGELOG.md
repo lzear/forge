@@ -1,3 +1,78 @@
+## 6.2.1
+
+`forge check` fetches npm documents four at a time, each with 45 s, so a slow link no longer fails `deps-deprecated` with a timeout.
+
+Imports of Bun's built-ins (`bun`, `bun:*`) no longer trip `import-x/no-extraneous-dependencies` when ESLint runs on Node.
+
+`lzear-publish` retries creating the GitHub release, so a GitHub 500 no longer leaves packages staged without a release.
+
+React hooks rules run once, under `react-hooks/*`: react-x's copies of them are off.
+
+The Renovate preset now holds back range-rewriting updates in Bun repos too, not only in npm repos.
+
+### ESLint rules
+
+#### `lzear/core`
+
+- `@stylistic/array-bracket-spacing`, `@stylistic/object-curly-spacing`, `prefer-arrow/prefer-arrow-functions`: removed
+- `@stylistic/dot-location`: options `"property"` → `none`
+- `@stylistic/list-style`, `sonarjs/links-identical-texts-different-targets`, `unicorn/prefer-options-parameter`, `unicorn/prefer-regexp-exec`, `unicorn/require-spread-parentheses`: added, `error`
+- `func-style`: added, `error` `"expression"`
+- `import-x/no-self-import`: added, `warn`
+- `sonarjs/no-empty-test-file`, `unicorn/no-async-promise-finally`: `error` → `off`
+
+#### `lzear/a11y`
+
+- `jsx-a11y/control-has-associated-label`: options changed
+- `jsx-a11y/label-has-for`: removed
+
+#### `lzear/react`
+
+- `react-x/error-boundaries`, `react-x/rules-of-hooks`, `react-x/set-state-in-render`, `react-x/static-components`, `react-x/unsupported-syntax`, `react-x/use-memo`: `error` → `off`
+- `react-x/exhaustive-deps`, `react-x/purity`, `react-x/set-state-in-effect`: `warn` → `off`
+- `react-x/globals`, `react-x/immutability`, `react-x/refs`: added, `off`
+
+#### `lzear/typescript > typescript-eslint/strict-type-checked`
+
+- `@typescript-eslint/no-unsafe-class-instance-assignment`: added, `error`
+
+#### `lzear/vitest`
+
+- `sonarjs/no-empty-test-file`: added, `error`
+
+#### `lzear/markdown`
+
+- `markdown/table-column-count`: removed
+
+#### `lzear/markdown/code-blocks`
+
+- `@typescript-eslint/no-unsafe-class-instance-assignment`: added, `off`
+
+#### `lzear/yaml`
+
+- `yml/max-len`: added, `off`
+
+#### `eslint-plugin-prettier/recommended`
+
+- `@stylistic/list-style`: added, `off`
+
+### Commits
+
+- [`2de017c`](https://github.com/lzear/forge/commit/2de017c) chore(deps): update dependency corepack to 0.37.x
+- [`bb80836`](https://github.com/lzear/forge/commit/bb80836) chore: `yarn housekeep`
+- [`7b05afd`](https://github.com/lzear/forge/commit/7b05afd) fix(repo-lint): fetch deprecated-deps documents four at a time with a 45 s limit
+- [`20373f4`](https://github.com/lzear/forge/commit/20373f4) fix(eslint-config): run each React hooks rule once
+- [`c6d5b76`](https://github.com/lzear/forge/commit/c6d5b76) fix(eslint-config): resolve Bun built-ins as core modules on Node
+- [`ee52eed`](https://github.com/lzear/forge/commit/ee52eed) fix(configs): hold back range-rewriting Renovate updates for the bun manager too
+- [`b707214`](https://github.com/lzear/forge/commit/b707214) fix(configs): retry creating the GitHub release in lzear-publish
+- [`be73322`](https://github.com/lzear/forge/commit/be73322) feat(configs): turn on noUncheckedSideEffectImports in the shared tsconfig
+- [`c284a02`](https://github.com/lzear/forge/commit/c284a02) chore: `yarn housekeep`
+- [`2e2de33`](https://github.com/lzear/forge/commit/2e2de33) test(forge): reset exitCode to 0 so the bin tests pass on Bun too
+- [`be6acef`](https://github.com/lzear/forge/commit/be6acef) fix(configs): let Renovate bump the npm-installed corepack pin
+- [`615eeb9`](https://github.com/lzear/forge/commit/615eeb9) refactor(forge): run the CLI on node:util
+- [`66cfbc1`](https://github.com/lzear/forge/commit/66cfbc1) feat(eslint-config): replace prefer-arrow with func-style
+- [`618c8bb`](https://github.com/lzear/forge/commit/618c8bb) docs(repo-lint): state the Node 26 requirement
+
 ## 6.2.0
 
 Install a pinned corepack after setup-node in CI, because Node 25 and later don't bundle it.
