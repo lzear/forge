@@ -62,7 +62,7 @@ jobs:
           node-version: ${{ inputs.node-version }}
       # Node first: it stopped bundling corepack in version 25
       - if: steps.pm.outputs.name == 'yarn'
-        run: npm i -g corepack@0.36.x && corepack enable # zizmor: ignore[adhoc-packages] no lockfile exists before the package manager
+        run: npm i -g corepack@0.37.x && corepack enable # zizmor: ignore[adhoc-packages] no lockfile exists before the package manager
       # setup-node again, now for the cache: its detection must resolve the
       # packageManager-pinned yarn, not the runner's preinstalled one
       - if: steps.pm.outputs.name == 'yarn'

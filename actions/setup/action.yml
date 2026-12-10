@@ -22,7 +22,7 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
-    - run: npm i -g corepack@0.36.x && corepack enable # zizmor: ignore[adhoc-packages] no lockfile exists before the package manager
+    - run: npm i -g corepack@0.37.x && corepack enable # zizmor: ignore[adhoc-packages] no lockfile exists before the package manager
       shell: bash
     # setup-node again, now for the cache: its detection must resolve the
     # packageManager-pinned yarn/pnpm, not the runner's preinstalled one
