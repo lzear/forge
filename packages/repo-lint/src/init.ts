@@ -356,7 +356,7 @@ const listedDependencies = (dir: string): Set<string> => {
   const package_ = readPackage(dir)
   return new Set(
     ['dependencies', 'devDependencies'].flatMap((field) =>
-      Object.keys((package_?.[field] ?? {}) as Record<string, string>),
+      Object.keys(package_?.[field] ?? {}),
     ),
   )
 }

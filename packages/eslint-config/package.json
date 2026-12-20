@@ -60,7 +60,7 @@
     "eslint-plugin-regexp": "^3",
     "eslint-plugin-simple-import-sort": "^14",
     "eslint-plugin-sonarjs": "^4",
-    "eslint-plugin-unicorn": "^80",
+    "eslint-plugin-unicorn": "^81",
     "eslint-plugin-yml": "^3",
     "globals": "^17",
     "prettier": "^3",
