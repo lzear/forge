@@ -11,7 +11,7 @@
   "packageManager": "yarn@4.19.0",
   "scripts": {
     "build": "yarn workspaces foreach --all --topological run build",
-    "lint": "eslint .",
+    "lint": "eslint --concurrency auto .",
     "ncu": "forge update",
     "prepare": "lefthook install",
     "qa": "yarn install --immutable && yarn build && concurrently --group 'yarn typecheck' 'yarn lint' 'yarn test' 'yarn lzear-sync-jsr --check' 'yarn forge check'",

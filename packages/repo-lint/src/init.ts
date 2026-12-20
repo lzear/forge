@@ -120,7 +120,7 @@ const scriptsFor = ({
   return {
     build: isLib ? 'tsdown' : isReact ? 'vite build' : 'tsc',
     typecheck: 'tsc --noEmit',
-    lint: 'eslint .',
+    lint: 'eslint --concurrency auto .',
     test: 'vitest run',
     qa: steps.map((s) => `${run} ${s}`).join(' && '),
     // Bun runs lefthook's postinstall; Yarn repos turn dependency scripts off
