@@ -83,6 +83,21 @@ const mockSpawn = (status: number | string, stdout = ''): void => {
   }) as never)
 }
 
+// `yarn config get` answers from `settings`; `set` succeeds
+const mockYarnConfig = (settings: Record<string, string>): void => {
+  vi.mocked(childProcess.execFile).mockImplementation(((
+    _: string,
+    [, action, key = '']: string[],
+    ...rest: unknown[]
+  ) => {
+    const callback = rest.at(-1) as ExecFileCallback
+    callback(null, action === 'get' ? (settings[key] ?? '') : '', '')
+  }) as never)
+}
+
+const BUN_EXEMPTION =
+  'minimumReleaseAgeExcludes = ["@lzear/configs", "@lzear/eslint-config", "@lzear/forge", "@lzear/repo-lint", "votes", "eslint-plugin-ninja"]\n'
+
 const check = async (
   id: string,
   dir: string,
@@ -947,6 +962,82 @@ describe('LOCAL_CHECKS', () => {
         detail: '1 days — set npmMinimalAgeGate to 4320 in .yarnrc.yml',
       })
     })
+    it.each([
+      [
+        'bun.lock',
+        'bunfig.toml',
+        '[install]\nminimumReleaseAge = 259200\n',
+        'minimumReleaseAgeExcludes = [\n  "@lzear/forge", # ours\n]\n',
+        'minimumReleaseAgeExcludes',
+      ],
+      [
+        'package-lock.json',
+        '.npmrc',
+        'min-release-age=3\n',
+        'min-release-age-exclude[]=@lzear/*\n',
+        'min-release-age-exclude',
+      ],
+      [
+        'pnpm-lock.yaml',
+        'pnpm-workspace.yaml',
+        'minimumReleaseAge: 4320\n',
+        "minimumReleaseAgeExclude:\n  # ours\n  - foo\n  - '@lzear/*'\n",
+        'minimumReleaseAgeExclude',
+      ],
+    ])(
+      'wants listed own packages exempt (%s)',
+      async (lockfile, file, gate, exemption, key) => {
+        write(dir, lockfile)
+        write(dir, file, gate)
+        const list = (range: string): void => {
+          const devDependencies = { '@lzear/forge': range, react: '^19' }
+          write(dir, 'package.json', JSON.stringify({ devDependencies }))
+        }
+        list('workspace:*')
+        expect(await check('deps-release-age', dir)).toBe(true)
+        list('^7')
+        expect(await check('deps-release-age', dir)).toEqual({
+          pass: false,
+          detail: `own packages wait too — add @lzear/forge to ${key} in ${file}`,
+        })
+        write(dir, file, gate + exemption)
+        expect(await check('deps-release-age', dir)).toBe(true)
+      },
+    )
+    it("takes no glob in Bun's exact names", async () => {
+      const dependencies = { '@lzear/forge': '^7' }
+      write(dir, 'package.json', JSON.stringify({ dependencies }))
+      write(dir, 'bun.lock')
+      write(
+        dir,
+        'bunfig.toml',
+        '[install]\nminimumReleaseAge = 259200\nminimumReleaseAgeExcludes = ["@lzear/*"]\n',
+      )
+      expect(await check('deps-release-age', dir)).toMatchObject({
+        pass: false,
+      })
+    })
+    it("reads yarn's exemption through yarn config", async () => {
+      const package_ = {
+        packageManager: 'yarn@4.18.1',
+        dependencies: { votes: '^4' },
+      }
+      write(dir, 'package.json', JSON.stringify(package_))
+      mockYarnConfig({
+        npmMinimalAgeGate: '4320',
+        npmPreapprovedPackages: '[]',
+      })
+      expect(await check('deps-release-age', dir)).toEqual({
+        pass: false,
+        detail:
+          'own packages wait too — add votes to npmPreapprovedPackages in .yarnrc.yml',
+      })
+      mockYarnConfig({
+        npmMinimalAgeGate: '4320',
+        npmPreapprovedPackages: '["votes"]',
+      })
+      expect(await check('deps-release-age', dir)).toBe(true)
+    })
     it('fails on Yarn 1', async () => {
       write(
         dir,
@@ -1062,28 +1153,32 @@ describe('LOCAL_CHECKS', () => {
 
     describe('deps-release-age', () => {
       it.each([
-        ['bunfig.toml', '', '[install]\nminimumReleaseAge = 259200\n'],
+        [
+          'bunfig.toml',
+          '',
+          `[install]\nminimumReleaseAge = 259200\n${BUN_EXEMPTION}`,
+        ],
         [
           'bunfig.toml',
           '[test]\nroot = "x"\n',
-          '[test]\nroot = "x"\n\n[install]\nminimumReleaseAge = 259200\n',
+          `[test]\nroot = "x"\n\n[install]\nminimumReleaseAge = 259200\n${BUN_EXEMPTION}`,
         ],
         [
           'bunfig.toml',
           '[install]\nexact = true\n',
-          '[install]\nminimumReleaseAge = 259200\nexact = true\n',
+          `[install]\nminimumReleaseAge = 259200\n${BUN_EXEMPTION}exact = true\n`,
         ],
         [
           'bunfig.toml',
           '[install]\nminimumReleaseAge = 60\n',
-          '[install]\nminimumReleaseAge = 259200\n',
+          `[install]\nminimumReleaseAge = 259200\n${BUN_EXEMPTION}`,
         ],
       ])('writes %s from %j', async (file, before, after) => {
         write(dir, 'package.json', '{}')
         write(dir, 'bun.lock')
         if (before) write(dir, file, before)
         expect(await fix('deps-release-age', dir)).toBe(
-          'minimumReleaseAge = 259200 in bunfig.toml',
+          'minimumReleaseAge = 259200; minimumReleaseAgeExcludes: + @lzear/configs, @lzear/eslint-config, @lzear/forge, @lzear/repo-lint, votes, eslint-plugin-ninja in bunfig.toml',
         )
         expect(read(dir, file)).toBe(after)
         expect(await check('deps-release-age', dir)).toBe(true)
@@ -1093,13 +1188,13 @@ describe('LOCAL_CHECKS', () => {
           'package-lock.json',
           '.npmrc',
           'save-exact=true',
-          'save-exact=true\nmin-release-age=3\n',
+          'save-exact=true\nmin-release-age=3\nmin-release-age-exclude[]=@lzear/*\nmin-release-age-exclude[]=votes\nmin-release-age-exclude[]=eslint-plugin-ninja\n',
         ],
         [
           'pnpm-lock.yaml',
           'pnpm-workspace.yaml',
           'packages:\n  - a\nminimumReleaseAge: 10\n',
-          'packages:\n  - a\nminimumReleaseAge: 4320\n',
+          'packages:\n  - a\nminimumReleaseAge: 4320\nminimumReleaseAgeExclude:\n  - "@lzear/*"\n  - "votes"\n  - "eslint-plugin-ninja"\n',
         ],
       ])('writes %s: %s', async (lockfile, file, before, after) => {
         write(dir, 'package.json', '{}')
@@ -1109,19 +1204,74 @@ describe('LOCAL_CHECKS', () => {
         expect(read(dir, file)).toBe(after)
         expect(await check('deps-release-age', dir)).toBe(true)
       })
+      it.each([
+        [
+          'bun.lock',
+          'bunfig.toml',
+          '[install]\nminimumReleaseAge = 604800\nminimumReleaseAgeExcludes = [\n  "foo",\n]\n',
+          '[install]\nminimumReleaseAge = 604800\nminimumReleaseAgeExcludes = [\n  "@lzear/configs",\n  "@lzear/eslint-config",\n  "@lzear/forge",\n  "@lzear/repo-lint",\n  "votes",\n  "eslint-plugin-ninja",\n  "@lzear/new",\n  "foo",\n]\n',
+        ],
+        [
+          'bun.lock',
+          'bunfig.toml',
+          '[install]\nminimumReleaseAge = 604800\nminimumReleaseAgeExcludes = []\n',
+          `[install]\nminimumReleaseAge = 604800\n${BUN_EXEMPTION.replace(']', ', "@lzear/new"]')}`,
+        ],
+        [
+          'package-lock.json',
+          '.npmrc',
+          'min-release-age=7\nmin-release-age-exclude[]=votes\n',
+          'min-release-age=7\nmin-release-age-exclude[]=@lzear/*\nmin-release-age-exclude[]=eslint-plugin-ninja\nmin-release-age-exclude[]=votes\n',
+        ],
+        [
+          'pnpm-lock.yaml',
+          'pnpm-workspace.yaml',
+          'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n# ours\n- votes\n',
+          'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n- "@lzear/*"\n- "eslint-plugin-ninja"\n# ours\n- votes\n',
+        ],
+        [
+          'pnpm-lock.yaml',
+          'pnpm-workspace.yaml',
+          'minimumReleaseAge: 10080\nminimumReleaseAgeExclude: [votes]\n',
+          'minimumReleaseAge: 10080\nminimumReleaseAgeExclude: ["@lzear/*", "eslint-plugin-ninja", votes]\n',
+        ],
+      ])(
+        'extends the list, keeping a longer gate (%s, %s): %j',
+        async (lockfile, file, before, after) => {
+          const dependencies = { '@lzear/new': '^1' }
+          write(dir, 'package.json', JSON.stringify({ dependencies }))
+          write(dir, lockfile)
+          write(dir, file, before)
+          await fix('deps-release-age', dir)
+          expect(read(dir, file)).toBe(after)
+          expect(await check('deps-release-age', dir)).toBe(true)
+        },
+      )
       it('sets yarn gate through yarn config', async () => {
         write(
           dir,
           'package.json',
           JSON.stringify({ packageManager: 'yarn@4.18.1' }),
         )
-        mockSpawn(0)
+        mockYarnConfig({ npmPreapprovedPackages: '["foo","votes"]' })
         expect(await fix('deps-release-age', dir)).toBe(
-          'npmMinimalAgeGate: 3d in .yarnrc.yml',
+          'npmMinimalAgeGate: 3d; npmPreapprovedPackages: + @lzear/*, eslint-plugin-ninja in .yarnrc.yml',
         )
         expect(vi.mocked(childProcess.execFile)).toHaveBeenCalledWith(
           'yarn',
           ['config', 'set', 'npmMinimalAgeGate', '3d'],
+          expect.objectContaining({ cwd: dir }),
+          expect.any(Function),
+        )
+        expect(vi.mocked(childProcess.execFile)).toHaveBeenCalledWith(
+          'yarn',
+          [
+            'config',
+            'set',
+            'npmPreapprovedPackages',
+            '--json',
+            '["foo","votes","@lzear/*","eslint-plugin-ninja"]',
+          ],
           expect.objectContaining({ cwd: dir }),
           expect.any(Function),
         )

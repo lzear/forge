@@ -91,9 +91,28 @@ const PM_FIELD_RE = /^(npm|yarn|pnpm|bun)@([^+\s]+)(\+\S+)?/
 // matches the package manager's age gate, so ncu never picks a version the
 // install then rejects; own packages skip both
 export const MIN_RELEASE_AGE_DAYS = 3
-const OWN_PACKAGE_RE = /^(?:@lzear\/|(?:votes|eslint-plugin-ninja)$)/
+/**
+The packages that skip the release-age gate, as in default.json's Renovate rule.
+*/
+export const OWN_PACKAGES: string[] = [
+  '@lzear/*',
+  'votes',
+  'eslint-plugin-ninja',
+]
+/**
+Whether `name` matches `pattern`, whose `*` stands for any characters.
+*/
+export const matchesPackage = (name: string, pattern: string): boolean => {
+  const source = pattern
+    .split('*')
+    .map((part) => RegExp.escape(part))
+    .join('.*')
+  return new RegExp(`^${source}$`).test(name)
+}
+export const isOwnPackage = (name: string): boolean =>
+  OWN_PACKAGES.some((pattern) => matchesPackage(name, pattern))
 const cooldown = (name: string): number =>
-  OWN_PACKAGE_RE.test(name) ? 0 : MIN_RELEASE_AGE_DAYS
+  isOwnPackage(name) ? 0 : MIN_RELEASE_AGE_DAYS
 const isOldEnough = (date: string): boolean =>
   Date.now() - Temporal.Instant.from(date).epochMilliseconds >=
   MIN_RELEASE_AGE_DAYS * 86_400_000

@@ -2,11 +2,21 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { publint } from 'publint'
 import { maxSatisfying, satisfies } from 'semver'
+import {
+  exemptionsIn,
+  missingExemptions,
+  ownExemptions,
+  RELEASE_AGE,
+  releaseAgeLine,
+  withExemptions,
+  withReleaseAge,
+} from './release-age.ts'
 import { isForgeRepo, syncTemplate, syncTemplates } from './templates.ts'
 import {
   detectPackageManager,
   getWorkspaceDirectories,
   getWorkspacePatterns,
+  isOwnPackage,
   MIN_RELEASE_AGE_DAYS,
   type PackageManager,
   type PackageManagerName,
@@ -369,74 +379,57 @@ const findDeprecated = async (
   })
 }
 
-// where each package manager sets its minimum release age, in units per day
-const RELEASE_AGE: Record<
-  PackageManagerName,
-  [file: string, key: string, perDay: number]
-> = {
-  bun: ['bunfig.toml', 'minimumReleaseAge', 86_400],
-  npm: ['.npmrc', 'min-release-age', 1],
-  pnpm: ['pnpm-workspace.yaml', 'minimumReleaseAge', 1440],
-  yarn: ['.yarnrc.yml', 'npmMinimalAgeGate', 1440],
+// yarn's go through `yarn config`: the gate defaults to 1 day and takes `3d`;
+// `--json` keeps FORCE_COLOR (concurrently sets it) from coloring the value
+const yarnSetting = async (dir: string, key: string): Promise<string> => {
+  const args = ['config', 'get', key, '--json']
+  const { status, stdout } = await run('yarn', args, { cwd: dir })
+  return status === 0 ? stdout : ''
 }
 
-// how each config writes its line; yarn's value is `3d`
-const RELEASE_AGE_SEPARATOR: Record<PackageManagerName, string> = {
-  bun: ' = ',
-  npm: '=',
-  pnpm: ': ',
-  yarn: ': ',
+const setYarnSetting = async (
+  dir: string,
+  args: [key: string, ...value: string[]],
+): Promise<void> => {
+  const r = await run('yarn', ['config', 'set', ...args], { cwd: dir })
+  if (r.status !== 0)
+    throw new Error(head(r.stdout + r.stderr) || String(r.error))
 }
 
-/**
-Where `pm` sets the minimum release age, and the line setting forge's gate.
-*/
-export const releaseAgeSetting = (
-  pm: PackageManagerName,
-): { file: string; key: string; line: string } => {
-  const [file, key, perDay] = RELEASE_AGE[pm]
-  const value =
-    pm === 'yarn' ? `${MIN_RELEASE_AGE_DAYS}d` : MIN_RELEASE_AGE_DAYS * perDay
-  return { file, key, line: `${key}${RELEASE_AGE_SEPARATOR[pm]}${value}` }
+const readConfig = (dir: string, pm: PackageManagerName): string => {
+  const f = path.join(dir, RELEASE_AGE[pm].file)
+  return existsSync(f) ? readFileSync(f, 'utf8') : ''
 }
 
-/**
-`config` with `pm`'s gate line replacing the key's, else added (to
-bunfig.toml's `[install]`).
-*/
-export const withReleaseAge = (
-  config: string,
-  pm: PackageManagerName,
-): string => {
-  const { key, line } = releaseAgeSetting(pm)
-  const existing = new RegExp(String.raw`^${key}\s*[=:].*$`, 'm')
-  if (existing.test(config)) return config.replace(existing, () => line)
-  const install = /^\[install\][ \t]*$/m
-  if (pm === 'bun' && install.test(config))
-    return config.replace(install, (header) => `${header}\n${line}`)
-  const block = pm === 'bun' ? `[install]\n${line}\n` : `${line}\n`
-  if (config.trim() === '') return block
-  return `${config.trimEnd()}\n${pm === 'bun' ? '\n' : ''}${block}`
-}
-
-// yarn's goes through `yarn config`: it defaults to 1 day and takes `3d`;
-// `--json` keeps FORCE_COLOR (concurrently sets it) from coloring the number
 const releaseAgeDays = async (
   dir: string,
   pm: PackageManagerName,
 ): Promise<number> => {
-  const [file, key, perDay] = RELEASE_AGE[pm]
-  if (pm === 'yarn') {
-    const r = await run('yarn', ['config', 'get', key, '--json'], { cwd: dir })
-    return (Number(r.stdout) || 0) / perDay
-  }
-  const f = path.join(dir, file)
-  const config = existsSync(f) ? readFileSync(f, 'utf8') : ''
-  const value = new RegExp(String.raw`^${key}\s*[=:]\s*(\d+)`, 'm').exec(
-    config,
-  )?.[1]
-  return Number(value ?? 0) / perDay
+  const { key, perDay } = RELEASE_AGE[pm]
+  const value =
+    pm === 'yarn'
+      ? await yarnSetting(dir, key)
+      : new RegExp(String.raw`^${key}\s*[=:]\s*(\d+)`, 'm').exec(
+          readConfig(dir, pm),
+        )?.[1]
+  return (Number(value) || 0) / perDay
 }
+
+const exemptPackages = async (
+  dir: string,
+  pm: PackageManagerName,
+): Promise<string[]> => {
+  if (pm !== 'yarn') return exemptionsIn(readConfig(dir, pm), pm)
+  const value = await yarnSetting(dir, RELEASE_AGE.yarn.exemptKey)
+  return value.trim() === '' ? [] : (JSON.parse(value) as string[])
+}
+
+// own packages the repo installs from npm
+const ownDependencies = (dir: string): string[] =>
+  collectDependencies(dir)
+    .keys()
+    .filter((name) => isOwnPackage(name))
+    .toArray()
 
 // Bun runs lefthook's postinstall (trusted by default), which, unlike `prepare`,
 // never fails a git-less Docker install. Yarn repos turn dependency scripts off,
@@ -866,30 +859,60 @@ export const LOCAL_CHECKS: LocalCheck[] = [
       if (name === 'yarn' && version?.startsWith('1.'))
         return { pass: false, detail: 'Yarn 1 has none; move to Yarn 4' }
       const days = await releaseAgeDays(dir, name)
-      if (days >= MIN_RELEASE_AGE_DAYS) return true
-      const [file, key, perDay] = RELEASE_AGE[name]
-      const value = MIN_RELEASE_AGE_DAYS * perDay
-      return {
-        pass: false,
-        detail: `${days} days — set ${key} to ${value} in ${file}`,
+      const { file, key, perDay, exemptKey } = RELEASE_AGE[name]
+      if (days < MIN_RELEASE_AGE_DAYS) {
+        const value = MIN_RELEASE_AGE_DAYS * perDay
+        return {
+          pass: false,
+          detail: `${days} days — set ${key} to ${value} in ${file}`,
+        }
       }
+      const own = ownDependencies(dir)
+      if (own.length === 0) return true
+      const gated = missingExemptions(
+        await exemptPackages(dir, name),
+        own,
+        name,
+      )
+      return (
+        gated.length === 0 || {
+          pass: false,
+          detail: `own packages wait too — add ${gated.join(', ')} to ${exemptKey} in ${file}`,
+        }
+      )
     },
     fix: async (dir) => {
       const { name, version } = detectPackageManager(dir)
       if (name === 'yarn' && version?.startsWith('1.'))
         throw new Error('Yarn 1 has none; move to Yarn 4')
-      const [file, key] = RELEASE_AGE[name]
+      const { file, key, exemptKey } = RELEASE_AGE[name]
+      // a longer gate stays
+      const isGateShort =
+        (await releaseAgeDays(dir, name)) < MIN_RELEASE_AGE_DAYS
+      const exempt = await exemptPackages(dir, name)
+      const wanted = [...ownExemptions(name), ...ownDependencies(dir)]
+      const missing = missingExemptions(exempt, wanted, name)
       if (name === 'yarn') {
-        const gate = `${MIN_RELEASE_AGE_DAYS}d`
-        const r = await run('yarn', ['config', 'set', key, gate], { cwd: dir })
-        if (r.status !== 0)
-          throw new Error(head(r.stdout + r.stderr) || String(r.error))
-        return `${key}: ${gate} in ${file}`
+        if (isGateShort)
+          await setYarnSetting(dir, [key, `${MIN_RELEASE_AGE_DAYS}d`])
+        if (missing.length > 0) {
+          const list = JSON.stringify([...exempt, ...missing])
+          await setYarnSetting(dir, [exemptKey, '--json', list])
+        }
+      } else {
+        const config = readConfig(dir, name)
+        const gated = isGateShort ? withReleaseAge(config, name) : config
+        writeFileSync(
+          path.join(dir, file),
+          withExemptions(gated, name, missing),
+          'utf8',
+        )
       }
-      const f = path.join(dir, file)
-      const config = existsSync(f) ? readFileSync(f, 'utf8') : ''
-      writeFileSync(f, withReleaseAge(config, name), 'utf8')
-      return `${releaseAgeSetting(name).line} in ${file}`
+      const changes = [
+        isGateShort && releaseAgeLine(name),
+        missing.length > 0 && `${exemptKey}: + ${missing.join(', ')}`,
+      ].filter(Boolean)
+      return `${changes.join('; ')} in ${file}`
     },
   },
 ]

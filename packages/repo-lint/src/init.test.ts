@@ -42,6 +42,9 @@ const FORGE_YARN = (
   ) as { packageManager: string }
 ).packageManager
 
+const YARN_EXEMPTION =
+  'npmPreapprovedPackages:\n  - "@lzear/*"\n  - "votes"\n  - "eslint-plugin-ninja"\n'
+
 const BUN_LOCK = JSON.stringify({ lockfileVersion: 1, workspaces: { '': {} } })
 
 const REACT_PACKAGE = JSON.stringify({ dependencies: { react: '^19' } })
@@ -192,7 +195,7 @@ describe('initRepo', () => {
       `https://img.shields.io/npm/v/${name}`,
     )
     expect(read(dir, '.yarnrc.yml')).toBe(
-      'nodeLinker: node-modules\nnpmMinimalAgeGate: 3d\n',
+      `nodeLinker: node-modules\nnpmMinimalAgeGate: 3d\n${YARN_EXEMPTION}`,
     )
     expect(next).toEqual([
       expect.stringMatching(
@@ -230,7 +233,7 @@ describe('initRepo', () => {
       'registry unreachable: set packageManager to bun@<version>',
     )
     expect(read(dir, 'bunfig.toml')).toBe(
-      '[install]\nminimumReleaseAge = 259200\n',
+      '[install]\nminimumReleaseAge = 259200\nminimumReleaseAgeExcludes = ["@lzear/configs", "@lzear/eslint-config", "@lzear/forge", "@lzear/repo-lint", "votes", "eslint-plugin-ninja"]\n',
     )
     expect(next[0]).toMatch(/ 'vite@\^8' 'jsdom@~30'$/)
     expect(read(dir, 'index.html')).toContain('src="/src/index.ts"')
@@ -262,10 +265,11 @@ describe('initRepo', () => {
     expect(status['.yarnrc.yml']).toEqual({
       file: '.yarnrc.yml',
       status: 'updated',
-      detail: 'nodeLinker: node-modules',
+      detail:
+        'nodeLinker: node-modules, npmPreapprovedPackages: @lzear/*, votes, eslint-plugin-ninja',
     })
     expect(read(dir, '.yarnrc.yml')).toBe(
-      'nodeLinker: node-modules\nnpmMinimalAgeGate: 1d\n',
+      `nodeLinker: node-modules\nnpmMinimalAgeGate: 1d\n${YARN_EXEMPTION}`,
     )
     expect(status['package.json']).toEqual({
       file: 'package.json',
@@ -339,7 +343,8 @@ describe('initRepo', () => {
   })
 
   it('keeps an explicit PnP linker, flagging it', async () => {
-    const yarnrc = 'nodeLinker: "pnp"\nnpmMinimalAgeGate: 3d\n'
+    const yarnrc =
+      'nodeLinker: "pnp"\nnpmMinimalAgeGate: 3d\nnpmPreapprovedPackages: ["@a/*"]\n'
     const dir = repo({ '.yarnrc.yml': yarnrc })
     const { results, next } = await init(dir, { packageManager: 'yarn' })
     expect(results.find((r) => r.file === '.yarnrc.yml')?.status).toBe(

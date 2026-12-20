@@ -368,8 +368,8 @@ describe('runUpdate', () => {
     const days = vi.mocked(ncuRun).mock.calls[0]?.[0]?.cooldown as (
       name: string,
     ) => number
-    const names = ['react', '@lzear/forge', 'votes', 'votes-ui']
-    expect(names.map((name) => days(name))).toEqual([3, 0, 0, 3])
+    const names = ['react', '@lzear/forge', 'votes', 'votes-ui', 'a@lzear/b']
+    expect(names.map((name) => days(name))).toEqual([3, 0, 0, 3, 3])
   })
 
   it('lets .ncurc.json override the cooldown', async () => {

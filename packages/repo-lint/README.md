@@ -57,7 +57,7 @@ const init = await initRepo({
 | `deps-audit`       | ✓     | no high+ prod vulnerabilities (package manager `audit`; Bun's counts dev deps too)                                                 |
 | `deps-deprecated`  | ✓     | no direct dependency range (each distinct one, dist-tags too) resolves to a deprecated version (fetched four at a time, 45 s each) |
 | `deps-fresh`       | ✓     | dependencies up to date (`ncu`, honors `.ncurc`)                                                                                   |
-| `deps-release-age` |       | package manager installs only versions ≥ 3 days old                                                                                |
+| `deps-release-age` |       | package manager installs only versions ≥ 3 days old, and the own packages listed (`@lzear/*`, `votes`…) at once                    |
 | `renovate-active`  | ✓     | with a Renovate config: open Dependency Dashboard, or a `renovate[bot]` PR in 60 days                                              |
 | `forge-config`     |       | the `forge` field below is valid (only when present)                                                                               |
 
@@ -79,12 +79,12 @@ A repo opts out of a check in its root `package.json`, with a reason (`ForgeConf
 
 `forge check --fix` (`checkLocal({ fix: true })`) runs the failing checks' fixes, then every check again; `fixed` (also in `--json`) lists what each changed, or why it couldn't.
 
-| Check              | Fix                                                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `git-hooks`        | writes `lefthook.yml`; chains `lefthook install` onto `prepare` (replacing husky), or Bun's `trustedDependencies` |
-| `renovate`         | adds `github>lzear/forge` to the config's `extends` (JSON5: says what to add), else creates `renovate.json`       |
-| `deps-release-age` | sets the age gate (`bunfig.toml`, `.npmrc`, `pnpm-workspace.yaml`, `yarn config set`)                             |
-| `template-sync`    | `forge sync`                                                                                                      |
-| `forge-pins`       | repins forge refs to the latest release: `@<sha> # vX.Y.Z`, keeping the comment's other words                     |
+| Check              | Fix                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `git-hooks`        | writes `lefthook.yml`; chains `lefthook install` onto `prepare` (replacing husky), or Bun's `trustedDependencies`   |
+| `renovate`         | adds `github>lzear/forge` to the config's `extends` (JSON5: says what to add), else creates `renovate.json`         |
+| `deps-release-age` | sets the age gate and lets own packages skip it (`bunfig.toml`, `.npmrc`, `pnpm-workspace.yaml`, `yarn config set`) |
+| `template-sync`    | `forge sync`                                                                                                        |
+| `forge-pins`       | repins forge refs to the latest release: `@<sha> # vX.Y.Z`, keeping the comment's other words                       |
 
 `deps-fresh` is `forge update`'s job.

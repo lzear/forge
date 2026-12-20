@@ -6,11 +6,17 @@ import {
   type ForgeRelease,
   forgeRelease,
   latestForgeRelease,
-  releaseAgeSetting,
-  withReleaseAge,
 } from './checks.ts'
 import { detectRepo, gitUsername } from './git.ts'
 import { caretRange } from './range.ts'
+import {
+  hasSetting,
+  ownExemptions,
+  RELEASE_AGE,
+  releaseAgeLine,
+  withExemptions,
+  withReleaseAge,
+} from './release-age.ts'
 import { readTemplate, type SyncResult, syncTemplates } from './templates.ts'
 import {
   detectPackageManager,
@@ -255,7 +261,7 @@ const writePackage = async (context: Context): Promise<InitResult> => {
 const NODE_LINKER = /^nodeLinker\s*:\s*['"]?(\w[\w-]*)/m
 const NODE_MODULES = 'nodeLinker: node-modules'
 
-// adds the gate unless the key is set; Yarn's file gets node_modules unless it
+// adds the gate, and the own packages that skip it, unless their keys are set; Yarn's file gets node_modules unless it
 // names a linker (Yarn 4 defaults to PnP): forge's hooks and checks run bins
 // from there
 const writeReleaseAge = async ({
@@ -263,19 +269,24 @@ const writeReleaseAge = async ({
   pm,
   isDry,
 }: Context): Promise<InitResult> => {
-  const { file, key, line } = releaseAgeSetting(pm)
+  const { file, key, exemptKey } = RELEASE_AGE[pm]
   const f = path.join(dir, file)
   const isNew = !existsSync(f)
   const original = isNew ? '' : readFileSync(f, 'utf8')
   const isLinkerMissing = pm === 'yarn' && !NODE_LINKER.test(original)
-  const hasGate = new RegExp(String.raw`^${key}\s*[=:]`, 'm').test(original)
-  if (hasGate && !isLinkerMissing) return { file, status: 'unchanged' }
-  const config = isLinkerMissing ? `${NODE_MODULES}\n${original}` : original
-  if (!isDry)
-    await writeFile(f, hasGate ? config : withReleaseAge(config, pm), 'utf8')
-  const detail = [isLinkerMissing && NODE_MODULES, !hasGate && line]
+  const isGateMissing = !hasSetting(original, key)
+  const exemptions = hasSetting(original, exemptKey) ? [] : ownExemptions(pm)
+  const detail = [
+    isLinkerMissing && NODE_MODULES,
+    isGateMissing && releaseAgeLine(pm),
+    exemptions.length > 0 && `${exemptKey}: ${exemptions.join(', ')}`,
+  ]
     .filter(Boolean)
     .join(', ')
+  if (!detail) return { file, status: 'unchanged' }
+  const linked = isLinkerMissing ? `${NODE_MODULES}\n${original}` : original
+  const gated = isGateMissing ? withReleaseAge(linked, pm) : linked
+  if (!isDry) await writeFile(f, withExemptions(gated, pm, exemptions), 'utf8')
   return { file, status: isNew ? 'created' : 'updated', detail }
 }
 
@@ -443,8 +454,9 @@ Scaffolds a forge repo, writing only what is missing: package.json scripts,
 `packageManager` (the newest past the age gate) and the fields lint wants,
 tsconfig, ESLint, Vitest and commitlint configs, `renovate.json`, the CI (and,
 for a Yarn library, release) workflow pinned to a forge release, `.gitignore`,
-LICENSE and badged README (libraries), the release-age gate, a `src/index.ts`
-and its test when `src/` is missing, then {@linkcode syncTemplates}.
+LICENSE and badged README (libraries), the release-age gate and own packages'
+exemption from it, a `src/index.ts` and its test when `src/` is missing, then
+{@linkcode syncTemplates}.
 
 @param options `dir` defaults to the cwd, `dry` writes nothing
 */
