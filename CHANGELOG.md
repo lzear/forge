@@ -1,3 +1,26 @@
+## 6.3.0
+
+`forge init` writes a `lint` script that lints in worker threads with `eslint --concurrency auto .`.
+
+`forge init` and the `deps-release-age` check and fix let own packages (`@lzear/*`, `votes`, `eslint-plugin-ninja`) skip the release-age gate.
+
+### ESLint rules
+
+#### `lzear/core`
+
+- `unicorn/no-adjacent-block-comments`, `unicorn/no-magic-escape-sequences`, `unicorn/prefer-map-get`, `unicorn/prefer-named-character-references`, `unicorn/prefer-string-coercion`: added, `error`
+- `unicorn/no-caught-error-message-rewrite`, `unicorn/no-two-element-array-literal-loop`: added, `off`
+
+#### `eslint-plugin-prettier/recommended`
+
+- `@html-eslint/attrs-newline`, `@html-eslint/class-spacing`, `@html-eslint/element-newline`, `@html-eslint/indent`, `@html-eslint/no-extra-spacing-attrs`, `@html-eslint/no-extra-spacing-tags`, `@html-eslint/no-extra-spacing-text`, `@html-eslint/no-multiple-empty-lines`, `@html-eslint/no-trailing-spaces`, `@html-eslint/quotes`, `@stylistic/curly-newline`, `@stylistic/jsx/jsx-newline`, `@stylistic/jsx/jsx-one-expression-per-line`, `@stylistic/jsx/jsx-props-no-multi-spaces`, `@stylistic/jsx/jsx-tag-spacing`, `@stylistic/jsx/jsx-wrap-multilines`, `@stylistic/plus/curly-newline`, `@stylistic/plus/indent-binary-ops`, `@stylistic/plus/type-generic-spacing`, `@stylistic/plus/type-named-tuple-spacing`, `@vitest/padding-around-after-all-blocks`, `@vitest/padding-around-after-each-blocks`, `@vitest/padding-around-all`, `@vitest/padding-around-before-all-blocks`, `@vitest/padding-around-before-each-blocks`, `@vitest/padding-around-describe-blocks`, `@vitest/padding-around-expect-groups`, `@vitest/padding-around-test-blocks`, `ft-flow/boolean-style`, `ft-flow/delimiter-dangle`, `ft-flow/generic-spacing`, `ft-flow/object-type-curly-spacing`, `ft-flow/object-type-delimiter`, `ft-flow/quotes`, `ft-flow/semi`, `ft-flow/space-after-type-colon`, `ft-flow/space-before-generic-bracket`, `ft-flow/space-before-type-colon`, `ft-flow/union-intersection-spacing`, `html/attrs-newline`, `html/class-spacing`, `html/element-newline`, `html/indent`, `html/no-extra-spacing-attrs`, `html/no-extra-spacing-tags`, `html/no-extra-spacing-text`, `html/no-multiple-empty-lines`, `html/no-trailing-spaces`, `html/quotes`, `vitest/padding-around-after-all-blocks`, `vitest/padding-around-after-each-blocks`, `vitest/padding-around-all`, `vitest/padding-around-before-all-blocks`, `vitest/padding-around-before-each-blocks`, `vitest/padding-around-describe-blocks`, `vitest/padding-around-expect-groups`, `vitest/padding-around-test-blocks`: added, `off`
+
+### Commits
+
+- [`6b3ff02`](https://github.com/lzear/forge/commit/6b3ff02) feat(repo-lint): let own packages skip the release-age gate
+- [`a47d85d`](https://github.com/lzear/forge/commit/a47d85d) perf: lint with ESLint worker threads
+- [`b9ffed9`](https://github.com/lzear/forge/commit/b9ffed9) chore: `yarn housekeep`
+
 ## 6.2.1
 
 `forge check` fetches npm documents four at a time, each with 45 s, so a slow link no longer fails `deps-deprecated` with a timeout.
